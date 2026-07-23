@@ -3,11 +3,59 @@
 
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
+// prisma/schema.prisma
+
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../app/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  quizId        String
+  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  text          String
+  options       String[] // Array of choices
+  correctAnswer String // The matching correct string from options
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model User {
+  id        String    @id
+  email     String    @unique
+  name      String?   // <-- Make sure this line is present
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  quizzes   Quiz[]    @relation("UserQuizzes")
+  attempts  Attempt[]
+}
+
+model Quiz {
+  id          String     @id @default(uuid())
+  title       String
+  description String?
+  isPublished Boolean    @default(true) // <-- Re-add this line
+  creatorId   String
+  creator     User       @relation("UserQuizzes", fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  questions   Question[]
+  attempts    Attempt[]
+}
+
+model Attempt {
+  id        String   @id @default(uuid())
+  score     Int
+  maxScore  Int      @default(100) // <-- Add this line
+  userId    String
+  quizId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
 }
